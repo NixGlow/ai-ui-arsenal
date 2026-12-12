@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无源元素 · 堆料版 / 够用版</title>
+<!--
+  这是 ui-patterns §10 的可运行样本，不是参考图。
+  要求：双击就能开，不联网、不装依赖、不需要构建。
+  改规则之前先改这里，再改 SKILL.md —— 样本跑不通的规则不算规则。
+
+  场景与用户实测一致：一个「今天签没签到」的工具。
+  后端只有两个字段：checkedInToday: Boolean、points: Int。
+
+  左屏（堆料版）加了四样没有来源的东西：
+    1. 页头日期      —— 界面自己 LocalDate.now() 算的
+    2. 版本号 v1.2.0 —— 内部信息，用户用不到
+    3. LIVE 角标     —— 没有推送，它永远是真的 = 假到没意义
+    4. 「99.9% 可用」 —— 没数据就是编的
+
+  右屏（够用版）只留有源元素：状态、积分、签到按钮。
+
+  刻意为之的一件事：假元素用灰阶 + 红框标出，而不是原样渲染成漂亮样子——
+  这个样本自己也要过门禁（色相族 ≤ 3、彩色占比 ≤ 15%）。
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #FAFAFA;
+    --surface: #FFFFFF;
+    --line: #E4E4E7;
+    --ink: #18181B;
+    --muted: #6B6B72;
+    --soft: #F4F4F5;
+    --soft-2: #ECECEF;
+    --accent: #4F46E5;
+    --on-accent: #FFFFFF;
+    --bad: #B3261E;
+    --good: #15803D;
+    --r-card: 12px;
+    --r-btn: 8px;
+    --font: system-ui, -apple-system, "Segoe UI", "PingFang SC",
+            "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101114;
+      --surface: #17181C;
+      --line: #2A2B31;
+      --ink: #F4F4F5;
+      --muted: #A1A1AA;
+      --soft: #1E1F24;
+      --soft-2: #26272D;
+      --accent: #8E9BFF;
+      --on-accent: #101114;
+      --bad: #FF8A80;
+      --good: #4ADE80;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 48px 24px 64px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 14px/1.6 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1000px; margin: 0 auto; }
+
+  h1 { font-size: 24px; font-weight: 650; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 8px; max-width: 72ch; }
+  .case {
+    background: var(--soft); border: 1px solid var(--line); border-radius: var(--r-card);
+    padding: 12px 16px; margin: 20px 0 28px; font-size: 13px; color: var(--muted);
+  }
+  .case b { color: var(--ink); font-weight: 600; }
+  .case code {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+    padding: 1px 5px; font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  .col h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  .col .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+
+  /* ---- 手机屏 411×915，与 enough.html 同一尺寸 ---- */
+  .phone {
+    width: 411px; max-width: 100%;
+    height: 915px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .bar {
+    height: 56px; flex: none;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; border-bottom: 1px solid var(--line);
+  }
+  .bar .t { font-size: 16px; font-weight: 600; }
+  .bar .r { font-size: 12px; color: var(--muted); }
+  .body { flex: 1; overflow: auto; padding: 20px; }
+
+  .hero {
+    border: 1px solid var(--line); border-radius: var(--r-card);
+    padding: 20px; background: var(--soft);
+  }
+  .hero .k { font-size: 12px; color: var(--muted); }
+  .hero .v { font-size: 34px; font-weight: 650; letter-spacing: -0.02em; margin: 6px 0 2px; }
+  .hero .s { font-size: 13px; color: var(--muted); }
+
+  .btn {
+    margin-top: 16px; width: 100%; height: 48px;
+    border: none; border-radius: var(--r-btn);
+    background: var(--accent); color: var(--on-accent);
+    font: 500 15px/1 var(--font); cursor: pointer;
+  }
+  .btn.done { background: var(--soft-2); color: var(--muted); cursor: default; }
+
+  .list { margin-top: 16px; }
+  .row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 0; border-bottom: 1px solid var(--line);
+  }
+  .row:last-child { border-bottom: none; }
+  .row .ic {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--soft-2); flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: var(--muted);
+  }
+  .row .tx { flex: 1; min-width: 0; }
+  .row .n { font-size: 14px; font-weight: 500; }
+  .row .d { font-size: 12px; color: var(--muted); }
+
+  /* ---- 无源元素标记：红框 + 角标 ---- */
+  .noorigin {
+    position: relative;
+    outline: 1.5px dashed var(--bad);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 10px; line-height: 1.5;
+    padding: 0 5px; border-radius: 3px;
+    background: var(--bad); color: #fff;
+    vertical-align: middle; margin-left: 6px;
+    font-weight: 600; letter-spacing: 0.02em;
+  }
+  .tag.ghost { background: transparent; color: var(--bad); border: 1px solid var(--bad); }
+  .why {
+    margin-top: 6px; font-size: 11.5px; color: var(--bad);
+  }
+  .why b { font-weight: 600; }
+
+  .note {
+    margin-top: 14px; padding: 12px 14px;
+    border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: 8px; background: var(--surface);
+    font-size: 12.5px; color: var(--muted);
+  }
+  .note b { color: var(--ink); }
+
+  .verdict {
+    margin-top: 16px; padding: 14px 16px; border-radius: var(--r-card);
+    border: 1px solid var(--line); font-size: 13px;
+  }
+  .verdict.bad { border-left: 3px solid var(--bad); }
+  .verdict.good { border-left: 3px solid var(--good); }
+  .verdict h3 { margin: 0 0 8px; font-size: 13px; font-weight: 650; }
+  .verdict ol { margin: 0; padding-left: 18px; }
+  .verdict li { margin-bottom: 6px; }
+  .verdict li:last-child { margin-bottom: 0; }
+  .verdict .q { color: var(--ink); font-weight: 500; }
+
+  .foot { margin-top: 36px; color: var(--muted); font-size: 12px; }
+
+  /* ---- 单屏模式：?solo=heap / ?solo=lean ----
+     教学页的纵向节奏不适用于门禁度量，solo 模式只留一屏 ---- */
+  body.solo { padding: 0; background: var(--surface); }
+  body.solo .page { max-width: none; }
+  body.solo .case, body.solo h1, body.solo .lede,
+  body.solo .col h2, body.solo .col .sub, body.solo .foot { display: none; }
+  body.solo .grid { display: block; }
+  body.solo .col { display: none; }
+  body.solo .col.active { display: block; }
+  body.solo .phone { border: none; border-radius: 0; height: 915px; width: 411px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>无源元素：先问它从哪来</h1>
+  <p class="lede">
+    §9 管看得见的装饰（渐变、阴影、emoji）。这里管看不见的废话——
+    一行日期、一个版本号、一个「99.9% 可用」。它们看起来像正经内容，
+    所以能通过全部门禁，但它们**没有一个有来源**。
+  </p>
+
+  <div class="case">
+    <b>场景</b>（用户实测）：一个只做「今天签没签到」的工具。
+    后端 API 只能捕捉今天的签到状态，字段就两个：
+    <code>checkedInToday: Boolean</code>、<code>points: Int</code>。
+    <b>没有日期字段。</b>
+  </div>
+
+  <div class="grid">
+    <!-- ================= 左：堆料版 ================= -->
+    <section class="col" id="heap">
+      <h2>堆料版 —— 加了四样没来源的东西</h2>
+      <p class="sub">红框标出的（<code>data-noorigin</code>）看着像信息，其实没有来源。</p>
+
+      <div class="phone">
+        <div class="bar">
+          <div class="t">签到</div>
+          <div class="r noorigin" data-noorigin="date">2026年12月5日<span class="tag">日期</span></div>
+        </div>
+        <div class="body">
+          <div class="hero">
+            <div class="k">今日状态</div>
+            <div class="v">已签到</div>
+            <div class="s">获得 120 积分</div>
+            <div class="note" style="margin-top:12px">
+              <span class="noorigin" data-noorigin="version">v1.2.0<span class="tag">版本号</span></span>
+              &nbsp;·&nbsp;
+              <span class="noorigin" data-noorigin="live">LIVE<span class="tag">实时角标</span></span>
+              &nbsp;·&nbsp;
+              <span class="noorigin" data-noorigin="fakedata">99.9% 可用<span class="tag">编造</span></span>
+            </div>
+          </div>
+          <button class="btn done">今日已签到</button>
+
+          <div class="list">
+            <div class="row">
+              <div class="ic">历</div>
+              <div class="tx"><div class="n">历史记录</div><div class="d">查看过往签到</div></div>
+            </div>
+            <div class="row">
+              <div class="ic">统</div>
+              <div class="tx"><div class="n">本月统计</div><div class="d">共签到 0 天</div></div>
+            </div>
+            <div class="row">
+              <div class="ic">设</div>
+              <div class="tx"><div class="n">设置</div><div class="d">提醒与账号</div></div>
+            </div>
+          </div>
+
+          <div class="why">
+            <b>无源</b>：后端只有两个字段，这些元素一个都取不到。<br>
+            <b>更糟</b>：「历史记录」「本月统计」是死入口——点了永远是空的。
+          </div>
+        </div>
+      </div>
+
+      <div class="verdict bad">
+        <h3>三问漏斗</h3>
+        <ol>
+          <li><span class="q">有源吗？</span>没有 → 全删或接真数据</li>
+          <li><span class="q">会变吗？</span>日期会变，但变的是「今天」这个常量 → 走 §9</li>
+          <li><span class="q">有用吗？</span>看到日期不改变任何操作 → 删</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ================= 右：够用版 ================= -->
+    <section class="col" id="lean">
+      <h2>够用版 —— 只留有源元素</h2>
+      <p class="sub">同样的数据源，同样的操作路径，一个多余元素都没有。</p>
+
+      <div class="phone">
+        <div class="bar">
+          <div class="t">签到</div>
+          <div class="r">共 120 积分</div>
+        </div>
+        <div class="body">
+          <div class="hero">
+            <div class="k">今日状态</div>
+            <div class="v">已签到</div>
+            <div class="s">获得 120 积分</div>
+          </div>
+          <button class="btn done">今日已签到</button>
+
+          <div class="list">
+            <div class="row">
+              <div class="ic">设</div>
+              <div class="tx"><div class="n">设置</div><div class="d">提醒与账号</div></div>
+            </div>
+          </div>
+
+          <div class="note">
+            <b>删掉四样东西，路径一点没变。</b><br>
+            日期、版本号、LIVE、99.9% —— 全部无源，用户看不到任何损失。<br>
+            「历史记录」「本月统计」也一并删了：后端没有历史数据，
+            留着就是个永远点空的死入口（见 <code>product-ia</code> §0）。
+          </div>
+        </div>
+      </div>
+
+      <div class="verdict good">
+        <h3>留下的每一个都答得上三问</h3>
+        <ol>
+          <li><span class="q">有源吗？</span>状态 ← <code>checkedInToday</code>；积分 ← <code>points</code></li>
+          <li><span class="q">会变吗？</span>变的是用户关心的维度：签没签、多少分</li>
+          <li><span class="q">有用吗？</span>用户看到状态知道该不该点，看到积分知道值多少</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <p class="foot">
+    样本跑不通的规则不算规则。改 §10 之前先改这里。<br>
+    门禁对应规则：<code>lint-ui.sh</code> 的 <code>NOORIGIN</code>（界面自己取当前时间）
+    与 <code>FAKEDATA</code>（硬编码的伪状态/伪统计字面量），都是 WARN。
+  </p>
+
+</div>
+
+<script>
+  // 单屏模式：?solo=heap / ?solo=lean —— 只留一屏，供 411×915 度量
+  var q = new URLSearchParams(location.search);
+  var solo = q.get('solo');
+  if (solo === 'heap' || solo === 'lean') {
+    document.body.classList.add('solo');
+    var el = document.getElementById(solo === 'heap' ? 'heap' : 'lean');
+    if (el) el.classList.add('active');
+  }
+</script>
+</body>
+</html>

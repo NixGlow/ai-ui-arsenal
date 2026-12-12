@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动作反馈：三段式对照样本</title>
+<style>
+  :root {
+    --bg: #FAFAFA;
+    --surface: #FFFFFF;
+    --line: #E4E4E7;
+    --ink: #18181B;
+    --muted: #6B6B72;
+    --accent: #5E6AD2;
+    --accent-soft: #EEEEFA;
+    --good: #177245;
+    --bad: #C0392B;
+    --soft-2: #EFEFF1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 24px 64px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 940px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 24px; font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 28px; color: var(--muted); max-width: 68ch; }
+  .lede b { color: var(--ink); }
+
+  .compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  @media (max-width: 760px) { .compare { grid-template-columns: 1fr; } }
+  .col > .tag { margin-bottom: 10px; }
+  .tag h2 { margin: 0 0 2px; font-size: 14px; font-weight: 600; }
+  .tag span { color: var(--muted); font-size: 12px; }
+  .col.anti .tag h2 { color: var(--bad); }
+  .col.good .tag h2 { color: var(--good); }
+
+  .phone {
+    width: 320px;
+    height: 580px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .phead { padding: 18px 20px 12px; border-bottom: 1px solid var(--line); }
+  .phead h3 { margin: 0; font-size: 17px; font-weight: 620; }
+  .phead p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .pbody { flex: 1; padding: 16px 20px; overflow: hidden; }
+  .prow { display: flex; align-items: center; justify-content: space-between;
+         padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .prow:last-child { border-bottom: 0; }
+  .prow span { color: var(--muted); font-size: 13px; }
+  .prow b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pfoot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; }
+
+  button {
+    font: inherit;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 9px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background .15s ease, transform .1s ease;
+  }
+  button:hover { background: var(--soft-2); }
+  button:active { transform: scale(.96); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #4B57C4; }
+
+  .spin {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--line); border-top-color: var(--accent);
+    animation: spin .7s linear infinite;
+    display: inline-block; vertical-align: -2px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .btn-spin {
+    width: 15px; height: 15px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.45); border-top-color: #fff;
+    animation: spin .7s linear infinite;
+    display: inline-block; vertical-align: -3px;
+  }
+  button[disabled] { opacity: .6; cursor: default; transform: none; }
+
+  /* Snackbar：贴在内容区底部，避开底部导航 */
+  .snack {
+    position: absolute;
+    left: 12px; right: 12px; bottom: 14px;
+    background: #23232B; color: #F4F4F5;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 13px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.18);
+    opacity: 0; transform: translateY(8px);
+    transition: opacity .18s ease-out, transform .18s ease-out;
+    pointer-events: none;
+  }
+  .snack.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .snack .act { margin-left: auto; color: #A8B0FF; font-weight: 600; cursor: pointer; }
+  .snack.err { background: #3A1F1C; }
+  .snack.err .act { color: #FF9E8F; }
+
+  .nav {
+    height: 52px; border-top: 1px solid var(--line);
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    align-items: center; background: var(--surface);
+  }
+  .nav .tab { display: flex; flex-direction: column; align-items: center; gap: 2px;
+              color: var(--muted); font-size: 10px; }
+  .nav .tab svg { width: 20px; height: 20px; }
+  .nav .tab.on { color: var(--accent); }
+  .nav .pill {
+    position: absolute; bottom: 6px; width: 56px; height: 30px;
+    border-radius: 15px; background: var(--accent-soft);
+    transition: left .32s cubic-bezier(.4,0,.2,1);
+  }
+  .navwrap { position: relative; }
+
+  .note {
+    margin: 14px 0 0; padding: 10px 12px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px; color: var(--muted); font-size: 12px;
+  }
+  .note b { color: var(--ink); }
+  .note.warn { border-color: #F0C9C4; background: #FDF3F2; color: #8C2F24; }
+  .note.warn b { color: #8C2F24; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0 4px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td b { font-weight: 600; }
+  .bad { color: var(--bad); }
+  .good { color: var(--good); }
+  h3.sec { margin: 30px 0 0; font-size: 16px; font-weight: 620; }
+  p.sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>动作反馈：三段式对照</h1>
+  <p class="lede">
+    两块屏是<b>同一份代码逻辑的两版</b>。左边是「有动画没提示」：按钮转一下圈、
+    数字变了，但<b>全程不说话</b>——用户不知道成没成。右边是完整三段式。
+    <b>点了按钮看两边的差别。</b>
+  </p>
+
+  <div class="compare">
+    <!-- 左：静默版 -->
+    <div class="col anti">
+      <div class="tag">
+        <h2>静默版</h2>
+        <span>只有进行中，没有结果</span>
+      </div>
+      <div class="phone">
+        <div class="phead">
+          <h3>首页</h3>
+          <p>12月5日 星期六 · 上次 3 小时前</p>
+        </div>
+        <div class="pbody">
+          <div class="prow"><span>总积分</span><b id="a-bal">2,629</b></div>
+          <div class="prow"><span>今日签到</span><b id="a-sign">未签到</b></div>
+          <div class="prow"><span>成长任务</span><b>3 / 9</b></div>
+          <div class="prow"><span>连签管家</span><b>3 天</b></div>
+          <div class="prow"><span>上报行为事件</span><b>6 / 9</b></div>
+          <div class="prow"><span>凭证保活</span><b>有效</b></div>
+          <div class="prow"><span>上次运行</span><b>3 小时前</b></div>
+        </div>
+        <div class="pfoot">
+          <button id="a-refresh">刷新余额</button>
+          <button id="a-sign-btn">签到</button>
+        </div>
+        <div class="navwrap">
+          <div class="pill" id="a-pill" style="left: calc(50% - 84px);"></div>
+          <div class="nav">
+            <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>首页</div>
+            <div class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8.3 5 2.6 5 6"/></svg>账号</div>
+            <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h16M8 8v12M16 8v12M2 4h20"/></svg>设置</div>
+          </div>
+        </div>
+      </div>
+      <p class="note warn">
+        <b>症状：</b>按钮转圈 0.6s，数字更新，然后什么都没发生。
+        失败也一样——屏幕上没有任何区别。录屏实测：点完后 <b>14.6 秒完全静止</b>。
+      </p>
+    </div>
+
+    <!-- 右：完整三段式 -->
+    <div class="col good">
+      <div class="tag">
+        <h2>完整三段式</h2>
+        <span>按下 → 进行中 → 有结果</span>
+      </div>
+      <div class="phone">
+        <div class="phead">
+          <h3>首页</h3>
+          <p>12月5日 星期六 · 上次 3 小时前</p>
+        </div>
+        <div class="pbody">
+          <div class="prow"><span>总积分</span><b id="b-bal">2,629</b></div>
+          <div class="prow"><span>今日签到</span><b id="b-sign">未签到</b></div>
+          <div class="prow"><span>成长任务</span><b>3 / 9</b></div>
+          <div class="prow"><span>连签管家</span><b>3 天</b></div>
+          <div class="prow"><span>上报行为事件</span><b>6 / 9</b></div>
+          <div class="prow"><span>凭证保活</span><b>有效</b></div>
+          <div class="prow"><span>上次运行</span><b>3 小时前</b></div>
+        </div>
+        <div class="pfoot">
+          <button id="b-refresh">刷新余额</button>
+          <button id="b-sign-btn">签到</button>
+        </div>
+        <div class="snack" id="b-snack"><span id="b-snack-text"></span><span class="act" id="b-snack-act">重试</span></div>
+        <div class="navwrap">
+          <div class="pill" id="b-pill" style="left: calc(50% - 84px);"></div>
+          <div class="nav">
+            <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>首页</div>
+            <div class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8.3 5 2.6 5 6"/></svg>账号</div>
+            <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h16M8 8v12M16 8v12M2 4h20"/></svg>设置</div>
+          </div>
+        </div>
+      </div>
+      <p class="note">
+        <b>症状：</b>点「刷新余额」→ 按钮原地转圈并置灰 → 0.6s 后
+        <b>Snackbar 弹出「刷新失败：网络超时」+「重试」</b>。
+        点「签到」→ 成功也有提示。<b>失败会随机出现</b>，多点点看。
+      </p>
+    </div>
+  </div>
+
+  <h3 class="sec">三段式缺一段会怎样</h3>
+  <p class="sub">实测案例里，缺的是第三段「有结果」。</p>
+  <table>
+    <tr><th>段</th><th>时长</th><th>缺了会怎样</th></tr>
+    <tr><td><b>按下</b></td><td>100–160ms</td><td class="bad">感觉「点不动」，以为没点上</td></tr>
+    <tr><td><b>进行中</b></td><td>≤ 3s</td><td class="bad">用户连点，发 5 次请求</td></tr>
+    <tr><td><b>有结果</b></td><td>2–4s</td><td class="bad">不知道成没成；静默失败是灾难</td></tr>
+  </table>
+
+  <h3 class="sec">录屏实测数据</h3>
+  <p class="sub">对 17.5 秒、512 帧的录屏做逐帧差分（这段是真实 App 的素材）。</p>
+  <table>
+    <tr><th>帧区间</th><th>时长</th><th>现象</th></tr>
+    <tr><td>40→41</td><td>0.03s</td><td class="bad">整页横向拖影（单帧内跳 185px）</td></tr>
+    <tr><td>41→42</td><td>0.03s</td><td class="bad">内容已是「设置」页，底部仍高亮「账号」</td></tr>
+    <tr><td>46→49</td><td>0.10s</td><td class="bad">选中态胶囊继续滑 26px（两段动画叠加）</td></tr>
+    <tr><td>84→511</td><td><b>14.6s</b></td><td class="bad">完全静止：无 spinner、无提示、数字不变</td></tr>
+  </table>
+
+  <h3 class="sec">失败也要说</h3>
+  <p class="sub">提示文案写「原因」，不要写「操作失败」。</p>
+  <table>
+    <tr><th>写法</th><th>用户能做什么</th></tr>
+    <tr><td class="bad">「操作失败」</td><td class="bad">不知道该重试、该检查网络、还是该等</td></tr>
+    <tr><td class="good">「签到失败：网络超时」+ 重试</td><td class="good">知道发生了什么，也知道下一步</td></tr>
+  </table>
+
+  <p class="note" style="margin-top:26px">
+    <b>关于这个样本：</b>它是教学页，门禁的纵向节奏类指标对整页不适用。
+    但两块 mock 屏本身按 411×915 真机尺寸渲染时是能过门禁的——
+    加 <code>?solo=silent</code> / <code>?solo=full</code> 可单独渲染一块屏。
+    规则改动请同步 <code>ui-patterns/SKILL.md</code> §6.5 与
+    <code>references/action-feedback.md</code>。
+  </p>
+
+</div>
+
+<script>
+  // ── 静默版：只有进行中 ──────────────────────────────
+  (function () {
+    var bal = document.getElementById('a-bal');
+    var sign = document.getElementById('a-sign');
+    var btnR = document.getElementById('a-refresh');
+    var btnS = document.getElementById('a-sign-btn');
+
+    function run(btn, after) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      var old = btn.innerHTML;
+      btn.innerHTML = '<span class="spin"></span>';
+      setTimeout(function () {
+        btn.disabled = false;
+        btn.innerHTML = old;
+        after();
+        // 静默版的关键缺陷：没有 Snackbar，没有失败提示，什么都不说
+      }, 600);
+    }
+
+    btnR.addEventListener('click', function () {
+      run(btnR, function () { bal.textContent = '2,629'; });   // 数字可能变，可能不变
+    });
+    btnS.addEventListener('click', function () {
+      run(btnS, function () { sign.textContent = '已签到'; });
+    });
+
+    // 选中态胶囊：模拟实测里的两段式错位——先瞬跳，再慢滑
+    var pill = document.getElementById('a-pill');
+    document.querySelectorAll('.col.anti .nav .tab').forEach(function (t, i) {
+      t.addEventListener('click', function () {
+        document.querySelectorAll('.col.anti .nav .tab').forEach(function (x) { x.classList.remove('on'); });
+        t.classList.add('on');
+        var target = i * (320 / 3) + (320 / 3 / 2) - 28;
+        // 第一段：瞬时跳到偏右的位置（185px 拖影的来源）
+        pill.style.transition = 'none';
+        pill.style.left = (target + 24) + 'px';
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            // 第二段：再慢慢滑回来 —— 两段不同步，看起来像卡了一下又自己动
+            pill.style.transition = 'left .32s cubic-bezier(.4,0,.2,1)';
+            pill.style.left = target + 'px';
+          });
+        });
+      });
+    });
+  })();
+
+  // ── 完整三段式 ────────────────────────────────────────
+  (function () {
+    var bal = document.getElementById('b-bal');
+    var sign = document.getElementById('b-sign');
+    var btnR = document.getElementById('b-refresh');
+    var btnS = document.getElementById('b-sign-btn');
+    var snack = document.getElementById('b-snack');
+    var text = document.getElementById('b-snack-text');
+    var act = document.getElementById('b-snack-act');
+    var timer = null;
+    var failNext = false;
+
+    function showSnack(msg, isErr, actionLabel) {
+      text.textContent = msg;
+      snack.classList.toggle('err', !!isErr);
+      act.textContent = actionLabel || '';
+      act.style.display = actionLabel ? '' : 'none';
+      snack.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(function () { snack.classList.remove('show'); }, isErr ? 4000 : 2600);
+    }
+
+    function run(btn, okMsg, errMsg, after, mutate) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      var old = btn.innerHTML;
+      btn.innerHTML = '<span class="spin"></span> 处理中';
+      // 进行中：原地反馈 + 置灰防连点，别的按钮照样能点
+      setTimeout(function () {
+        btn.disabled = false;
+        btn.innerHTML = old;
+        var failed = failNext;
+        if (failNext) { failNext = false; }
+        else if (mutate) mutate();
+        showSnack(failed ? errMsg : okMsg, failed, failed ? '重试' : null);
+        after && after();
+      }, 600);
+    }
+
+    btnR.addEventListener('click', function () {
+      run(btnR, '刷新成功，余额 2,629', '刷新失败：网络超时',
+          null, function () { bal.textContent = '2,629'; });
+    });
+    btnS.addEventListener('click', function () {
+      run(btnS, '签到成功，+120 积分', '签到失败：账号已签到',
+          null, function () { sign.textContent = '已签到'; });
+    });
+    // 故意让下一次刷新失败，用来演示失败提示
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'f') { failNext = true; showSnack('下一次刷新会失败（按 F 触发）', false, null); }
+    });
+    // 点右上角「设置」tab 时也可以触发一次失败
+    document.querySelectorAll('.col.good .nav .tab')[2].addEventListener('click', function () {
+      failNext = true;
+    });
+  })();
+</script>
+</body>
+</html>

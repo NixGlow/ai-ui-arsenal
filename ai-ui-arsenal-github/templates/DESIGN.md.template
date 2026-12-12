@@ -1,0 +1,319 @@
+# DESIGN.md — <项目名> 视觉方向
+
+> 这份文件是本项目所有界面的唯一审美依据。
+> **写任何 Compose 之前必须先读它 + 看 `reference/` 下的参考图。**
+> 改了设计要改这份文件，不是在代码里临时调。
+>
+> 维护者：android-design-direction skill
+
+> ### 填这份模板要读多少？（别整份读，≈3.5k tokens）
+>
+> 实际只需要读并填这**三节**，其余是空骨架：
+>
+> | 节 | 填什么 | 大概多大 |
+> |---|---|---|
+> | **§1 参照物** | 2-3 个同类 App 的名字 + 一句为什么 | ~200 |
+> | **§3.1 人格名** | 人格名 + 一句话人设 + 档案（Tool/Classic） | ~250 |
+> | **§3.2 色** | 14 个颜色角色的 Hex（照抄 Tool 基线即可） | ~600 |
+> | **§3.3 形** | 8 档圆角（照抄 Tool 基线即可） | ~350 |
+> | **色彩预算** | 源码里每个硬编码色的理由（没有就留空表） | ~150 |
+> | **附录：Tool 实测基线** | 已经有现成值，可直接抄 | ~700 |
+>
+> **§2 / §4 / §5 / §6 / §7 / §8 除非用户明确要求，否则保持原样不用读。**
+>
+> 值从哪来：照抄本模板末尾「Tool 档案的实测基线」附录，
+> 或读 `designsystem/personality-api.md`（~1.2k）。
+
+## 1. 参照物
+
+<2-3 个同类优秀 App 的名字。写不出来说明需求没想清楚，先问用户。>
+
+- <App A> —— 借鉴点：<具体某个细节，不是"整体风格">
+- <App B> —— 借鉴点：<...>
+
+## 2. 色板
+
+| 角色 | Hex | 用途 | 面积占比上限 |
+|---|---|---|---|
+| 背景     | #000000 | 页面底 | — |
+| 表面     | #111111 | 卡片 / 分组容器 | — |
+| 边框     | #222222 | 分隔线 / 描边 | — |
+| 正文     | #FFFFFF | 主要文字 | — |
+| 次要     | #888888 | 辅助文字 / 图标 | ≤ 30% |
+| 强调     | #4F46E5 | 唯一主操作 / 焦点 | ≤ 10% |
+| 危险     | #EF4444 | 破坏性操作 | ≤ 2% |
+
+**规则**：
+- 强调色面积 ≤ 10%。铺满全屏 = 廉价。
+- 次要色用来"弱化"而不是"小一号"——靠颜色降饱和，不靠字号。
+- 需要 success / warning 这类语义色时，在 `M3ETokens.kt` 的 `semanticColors()`
+  里基于 colorScheme 派生，不在这里另起一套。
+
+## 色彩预算
+
+> **默认单色，彩色必须能说出为什么。**
+>
+> 这一节只登记**硬编码色**（源码里出现 `Color(0x...)` 的地方）。
+> 走 `colorScheme` / `semanticColors()` 的颜色不用登记——它们已经在上面色板里有位置。
+>
+> `lint-ui.sh` 会拿这张表和源码逐条对：表里没有的色值 = 这笔彩色没有理由。
+> 默认 WARN，`--strict-color` 下是 ERROR。
+
+| 色值 | 用在哪 | 为什么非得是彩色 | 能不能用 colorScheme 代替 |
+|---|---|---|---|
+| #4F46E5 | 主按钮底 | 品牌唯一强调色，需与中性阶拉开 | 不能，这就是 primary |
+| #22C55E | 成功勾选 | 成功/失败是**状态语义**，中性色表达不了 | 不能，semanticColors.success |
+
+**填表判据（三条，缺一条就别加这个颜色）**：
+
+1. **没有它这个控件就不成立？** —— 色轮、红绿状态灯、品牌标识。是 → 可以登记。
+2. **能用现有角色色代替吗？** —— 能代替的一律不登记，改回 `colorScheme`。
+3. **它占屏多少？** —— 超过 10% 要在色板里降级成容器色，而不是硬编码。
+
+> 反例：为了"让页面活泼一点"加的彩色。这一条理由不成立，删掉。
+
+## 3. 人格五件套
+
+> 这一节是**人格层（Personality）** 的书面形式。
+> `designsystem/Personality.kt` 里的人格代码必须和这张表一一对应。
+> **改这里 → 改代码 → 截图验收**，三步一起做，不要只改一边。
+>
+> 换一套人格 = 换一种视觉语言，组件层完全无感。
+
+### 3.1 人格名
+
+`<Tool / Classic / 自定义名>` —— 起个名字。命名会让 AI 知道"这套人格的调性是什么"。
+
+**一句话人设**：<例：像一个安静但很专注的工具，不卖萌但有呼吸感>
+
+> ⚠️ **不要按颜色命名人格。**
+> 颜色只是四轴里的一根轴——同一套形状 + 字阶 + 动效换个色，还是同一个人格。
+> 按颜色命名会让 AI 把"换人格"理解成"换个主色"，
+> 而"换个主色"恰恰是界面永远"换汤不换药"的原因。
+> 人格名要回答的是"这套界面给人的**感觉**是什么"。
+
+**人格档案**（决定默认取哪一套）：`<Tool / Classic>`
+
+- `Tool` —— 工具类 App（IDE、面板、调试器、设置、效率工具）：信息密度优先、秩序感强、强调色克制
+- `Classic` —— 圆润亲和的消费类风格
+
+**动态取色**：`<开 / 关>` —— **开 = 壁纸说了算，人格层的色板不生效**。
+要人格层生效就关掉。
+
+### 3.2 色
+
+> 字段名**必须和 `Personality.kt` 里的 `PersonalityColors` 一一对应**——
+> verify-kit.sh 会检查这一点，对不上直接报错。
+
+| 角色 | 字段 | Hex | 说明 |
+|---|---|---|---|
+| 唯一强调色 | `PersonalityColors.primary` | `#XXXXXX` | 只出现在按钮/选中/焦点 |
+| 强调容器 | `PersonalityColors.primaryContainer` | `#XXXXXX` | 选中态底 |
+| 页面底 | `PersonalityColors.background` | `#XXXXXX` | |
+| 表面 | `PersonalityColors.surface` | `#XXXXXX` | 卡片 / 分组容器 |
+| 表面层 1 | `PersonalityColors.surfaceContainerLow` | `#XXXXXX` | |
+| 表面层 2 | `PersonalityColors.surfaceContainer` | `#XXXXXX` | 分组列表容器 |
+| 表面层 3 | `PersonalityColors.surfaceContainerHigh` | `#XXXXXX` | 图标底座 / 嵌套容器 |
+| 表面层 4 | `PersonalityColors.surfaceContainerHighest` | `#XXXXXX` | 悬浮 / 选中 |
+| 正文 | `PersonalityColors.onSurface` | `#XXXXXX` | |
+| 次要 | `PersonalityColors.onSurfaceVariant` | `#XXXXXX` | 辅助文字 / 图标 |
+| 边框 | `PersonalityColors.outline` | `#XXXXXX` | 输入框边框 |
+| 弱边框 | `PersonalityColors.outlineVariant` | `#XXXXXX` | 分隔线 |
+| 危险 | `PersonalityColors.error` | `#XXXXXX` | 破坏性操作 |
+
+- **强调色面积上限**：`<10>`% —— 硬约束。铺满全屏 = 廉价。
+- 语义色（success / warning）：在 `M3ETokens.kt` 的 `semanticColors()` 里派生，不要散落十六进制。
+- 深色模式是**另一套同名取值**（在 `Personality.kt` 的 dark 版本里），不是自动反色。
+
+### 3.3 形
+
+**形状是 Expressive 的主要载体**，必须分层，不许统一一个值。
+
+| 容器 | 圆角 | 实现 |
+|---|---|---|
+| 卡片 / 容器 | <24> dp | `PersonalityShape.corner` |
+| 列表项 | <16> dp | `PersonalityShape.cornerSmall` |
+| 按钮 | <20> dp / 药丸 | `PersonalityShape.cornerButton` |
+| 输入框 | <16> dp | `PersonalityShape.cornerField` |
+| 对话框 | <28> dp | `PersonalityShape.cornerDialog` |
+| FAB | <20> dp | `PersonalityShape.cornerFab` |
+| 底部弹层 | <32> dp | `PersonalityShape.cornerSheet` |
+| 小标签 | <8> dp | `PersonalityShape.cornerTight` |
+
+**签名形状**（选一个，全 App 贯穿）：
+
+- [ ] 焦点载体用具名形状：`<MaterialShapes.Circle / Cookie9Sided / ...>`
+      → 落在 `PersonalityShape.focusShape`，界面用 `personality.shape.focusShapeAsShape()`
+- [ ] 所有可点元素按下时形变（`<Cookie9Sided → focusShape>`）
+- [ ] 列表用 segmented 几何（首尾大圆角 + 细缝）
+- [ ] <其他>
+
+> **一屏里超过 3 种圆角 = 视觉噪声**；但"3 种以内"和"只有 1 种"是两回事。
+> **分层才对，全统一才是平庸。**
+
+### 3.4 字
+
+| 角色 | 字段 | 字号 | 字重 |
+|---|---|---|---|
+| 展示 / 主数字 | `PersonalityType.display` | <32> sp | <ExtraBold> |
+| 展示强调 | `PersonalityType.displayEmphasized` | <32> sp | <Black> |
+| 屏幕标题 | `PersonalityType.screenTitle` | <24> sp | <ExtraBold> |
+| 区块标题 | `PersonalityType.sectionTitle` | <20> sp | <ExtraBold> |
+| 卡片标题 | `PersonalityType.cardTitle` | <16> sp | <Bold> |
+| 正文 | `PersonalityType.body` | <14> sp | <Medium> |
+| 阅读 | `PersonalityType.reading` | <15> sp | <Medium> |
+| 辅助 | `PersonalityType.caption` | <12> sp | <Medium> |
+| 标签 | `PersonalityType.label` | <16> sp | <Bold> |
+| 小标签 | `PersonalityType.labelSmall` | <11> sp | <Bold> |
+| 眉标 | `PersonalityType.overline` | <11> sp | <Bold> |
+| 等宽 | `PersonalityType.mono` | <12> sp | <Normal> |
+
+- 展示字体：<字体名>
+- 正文字体：<字体名>
+- 等宽字体（只给数字/代码用）：<字体名>
+
+**Expressive 的字阶比 MD3 紧凑**，靠**重量**分层，不靠尺寸。
+层级优先用 `<slot>Emphasized`（15 个 Emphasized 档），不要靠放大字号。
+
+### 3.5 动效
+
+| 用途 | dampingRatio | stiffness | 说明 |
+|---|---|---|---|
+| 快（按钮 / chip） | <0.6> | <800> | 快、稍有弹性 |
+| 常规（面板 / 卡片） | <0.8> | <380> | 稳，几乎不过冲 |
+| 回弹（按压反馈） | <0.5> | <200> | 明显回弹 |
+| 效果（淡入淡出） | <1.0> | <1600> | 不过冲 |
+| 效果（快速） | <1.0> | <3800> | |
+| 效果（缓慢） | <1.0> | <800> | |
+
+时长：短 `<150>`ms / 中 `<300>`ms / 长 `<500>`ms
+
+**空间动效用会过冲的弹簧（dampingRatio < 1），效果动效用不过冲的（= 1）。**
+淡入淡出配过冲弹簧会"闪"，很难看。
+
+### 3.6 触感
+
+- [ ] 按压反馈：形变 + 缩放 + 旋转 + `HapticFeedbackType.Confirm`
+- [ ] 状态切换：`<Confirm / TextHandleMove>`
+- [ ] 长按 / 删除：`<LongPress>`
+
+---
+
+## 4. 字体
+
+- 展示：<字体名，如 Inter Display / Roboto Flex>
+- 正文：<字体名>
+- 在 `AppTheme.kt` 里统一替换 `fontFamily`，全字阶一次性生效。
+
+> 不接受 `FontFamily.Default` 当设计选择——那是每个 App 都一样的默认 Roboto。
+> 若因工程原因必须用默认字体，在此写明理由：<理由>。
+
+## 5. 密度
+
+紧凑 / 标准 / 宽松 → **选一档，全 App 统一**。
+
+- 页面左右留白：<16 / 20 / 24> dp
+- 组内间距：<8> dp
+- 组间间距：<20 / 24> dp
+
+## 6. 焦点载体
+
+<这个 App 用什么承载每屏的视觉重心。选一种，全 App 统一。>
+
+- [ ] 一个大数字（`displayLargeEmphasized` + 单位基线对齐）
+- [ ] 一张主图 / 主卡（占屏高 30–40%）
+- [ ] 一个大标题（`headlineLargeEmphasized` + 副标题）
+- [ ] 一个主操作（FAB / SplitButton）
+
+理由：<为什么这个 App 适合这种焦点>
+
+## 7. 签名元素
+
+<唯一让人记住这个 App 的那个元素。必须是一个具体的元素，不能是"整体感觉"。
+
+例：卡片左上角的 3dp 靛青竖条 / Hero 数字下的迷你柱状图 / 
+    所有列表项统一带的 4dp 圆角方形图标底座 / 顶栏右侧的实时状态点>
+
+判断：把这个 App 的截图混进一堆同类 App 里，用户能认出吗？
+
+## 8. 禁止
+
+<这次明确不用的 3 个套路。必须具体到可判断。>
+
+- <例：不用 Card + Icon 左上角的构图>
+- <例：不用 emoji 当图标>
+- <例：不用全大写小字眉标（EYEBROW LABEL）>
+
+**本次假设**（用户未明确、由 AI 声明的部分）：
+- <例：假定这是给开发者用的工具类 App，因此密度偏紧凑>
+- <例：假定不能自定义字体（打包体积限制），因此保留 Roboto>
+
+## 9. 参考图
+
+> 放在 `reference/` 目录。**人可随时替换**——AI 只负责找和说明，不许删改已有图。
+
+![参考 1](reference/ref-01.png)
+
+- 来源：<App 名 / 网址>
+- 借鉴点：<具体到某个细节，例如"它的列表分组用整块 surfaceContainer 而不是单卡片">
+
+![参考 2](reference/ref-02.png)
+
+- 来源：<App 名 / 网址>
+- 借鉴点：<...>
+
+---
+
+---
+
+## 附：Tool 档案的实测基线（可直接抄）
+
+> 这一节不是建议，是 `designsystem/Personality.kt` 里 `toolPersonality()` 的**实际取值**。
+> 逐像素采样 ACSIDE（工具类 App）真机截图 1080×2388 得到。
+> 想做工具类 App，这张表就是起点——不用再自己猜色值。
+
+| 角色 | 浅色 | 深色 | 来源 |
+|---|---|---|---|
+| 页面底 `background` | `#F8F7FF` | `#10131A` | 实测（占屏 53%） |
+| 卡片 `surfaceContainerLow` | `#F3F1FC` | `#181B22` | 实测（占屏 32%） |
+| 图标按钮底 `surfaceContainerHigh` | `#E4E3EC` | `#292C33` | 实测 |
+| 正文 `onSurface` | `#1B1A22` | `#E3E1EC` | 实测 |
+| 次要 `onSurfaceVariant` | `#525574` | `#A0A8BC` | 浅色实测 |
+| **强调色 `primary`** | **`#4D5C95`** | **`#B6C6FF`** | 实测（大标题第二行） |
+| 强调容器 `primaryContainer` | `#E3E6F5` | `#2B3C6E` | 派生 |
+| 边框 `outline` | `#8A8AA2` | `#616979` | 派生（≥3:1） |
+| 弱边框 `outlineVariant` | `#C7C6D3` | `#2B313D` | 派生（≥1.5:1） |
+
+**形状刻度（实测）**
+
+| 容器 | 圆角 |
+|---|---|
+| 卡片 / 容器 | 12 dp |
+| 列表项 | 8 dp |
+| 按钮 | 10 dp |
+| 输入框 | 8 dp |
+| 对话框 | 16 dp |
+| FAB | 12 dp |
+| 底部弹层 | 20 dp |
+| 小标签 | 4 dp |
+
+**版式基线（实测）**
+
+| 项 | 值 |
+|---|---|
+| 页面左右外边距 | 24 dp |
+| 列表项之间间隙 | 6 dp |
+| 列表项高度（图标 + 双行文字） | 58 ~ 71 dp |
+| 强调色饱和度 | S ≈ 38%（**不是** S=100% 的艳蓝） |
+| 全屏彩色占比 | 0.9%（准入线 15%） |
+
+> **最关键的一条**：工具类 App 的强调色**不该是 S=100% 的艳蓝**。
+> 实测色相 H≈228°、饱和度 S≈38% 的靛蓝，
+> 配合"中性阶只差 5/255"的微差分层，才是"安静的专业感"。
+> 把强调色换成高饱和蓝，同一套版面立刻掉价。
+
+## 变更记录
+
+| 日期 | 改了什么 | 为什么 |
+|---|---|---|
+| <YYYY-MM-DD> | 初版 | <...> |

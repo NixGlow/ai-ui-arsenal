@@ -1,0 +1,7 @@
+build/
+.gradle/
+*.pyc
+__pycache__/
+
+# 门禁留痕是**运行产物**，属于用户项目，不属于交付包
+.ui-evidence/
